@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GBL戦績メモ</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #fff; color: #222; padding: 8px; font-size: 13px; padding-bottom: 28px; }
+
+  /* 上部ナビゲーション */
+  .nav-bar { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #ccc; border-radius: 6px; overflow: hidden; margin-bottom: 8px; background: #f5f5f5; }
+  .nav-btn { border: none; background: transparent; padding: 9px 4px; font-size: 13px; font-weight: bold; color: #555; border-right: 1px solid #ddd; cursor: pointer; }
+  .nav-btn:last-child { border-right: none; }
+  .nav-btn.active { background: #222; color: #fff; }
+
+  /* リーグ選択バー */
+  .league-bar { display: flex; gap: 4px; margin-bottom: 8px; }
+  .lg-btn { flex: 1; padding: 6px 2px; border: 1px solid #ccc; border-radius: 4px; background: #fafafa; font-size: 11.5px; font-weight: bold; color: #555; cursor: pointer; }
+  .lg-btn.active { background: #1976d2; color: #fff; border-color: #1976d2; }
+
+  /* 2x2 履歴バー（共通） */
+  .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 6px; scrollbar-width: none; user-select: none; }
+  .hist-bar::-webkit-scrollbar { display: none; }
+  .hist-item { width: 28px; height: 28px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center; font-size: 10px; font-weight: bold; line-height: 1; color: #444; background: #f2f2f2; border-radius: 4px; cursor: pointer; letter-spacing: -1px; }
+  .hist-item:active { background: #e0e0e0; }
+  .hist-item .hist-tag { background: #1976d2; color: #fff; border-radius: 2px; width: 12px; height: 12px; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 0; }
+
+  /* 検索バー */
+  .search-row { display: flex; gap: 5px; margin-bottom: 8px; }
+  .search-wrap { position: relative; flex: 1; min-width: 0; }
+  .search-input { width: 100%; height: 38px; padding: 0 10px; font-size: 15px; font-weight: bold; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #222; }
+  .search-input:focus { outline: none; border-color: #333; background: #fff; }
+  .clear-btn { width: 38px; height: 38px; flex-shrink: 0; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #666; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .dropdown { display: none; position: absolute; top: 40px; left: 0; width: calc(100vw - 16px); max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1.5px solid #555; border-radius: 6px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .dd-item { padding: 10px 12px; font-size: 14.5px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .dd-item:active { background: #f0f0f0; }
+
+  /* セクション枠 */
+  .sec-box { border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 9px; background: #fff; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11.5px; font-weight: bold; color: #555; }
+  .mini-btn { border: 1px solid #ccc; background: #f5f5f5; color: #444; padding: 2px 7px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+
+  /* 3体スロット表示（自分／相手共通） */
+  .party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .slot-box { border: 1.5px solid #ddd; border-radius: 5px; padding: 6px 4px; text-align: center; background: #fafafa; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+  .slot-box.target { border-color: #1976d2; background: #eef6ff; }
+  .slot-box.my-target { border-color: #2e7d32; background: #eef8f0; }
+  .slot-role { font-size: 10px; color: #777; margin-bottom: 2px; }
+  .slot-name { font-size: 12.5px; font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-empty { font-size: 11.5px; color: #aaa; }
+
+  /* マイパーティ切替チップ */
+  .my-presets { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 6px; scrollbar-width: none; }
+  .my-presets::-webkit-scrollbar { display: none; }
+  .preset-chip { flex-shrink: 0; border: 1px solid #ccc; background: #f7f7f7; color: #333; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
+  .preset-chip.active { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+
+  /* メモ＆勝敗ボタン */
+  .memo-input { width: 100%; height: 34px; border: 1px solid #ccc; border-radius: 5px; padding: 0 8px; font-size: 13px; margin-bottom: 8px; background: #fafafa; }
+  .result-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-win, .btn-lose { height: 44px; border: none; border-radius: 6px; font-size: 16px; font-weight: 900; color: #fff; cursor: pointer; letter-spacing: 0.5px; }
+  .btn-win { background: #d32f2f; }
+  .btn-win:active { background: #b71c1c; }
+  .btn-lose { background: #1976d2; }
+  .btn-lose:active { background: #0d47a1; }
+
+  /* 直近ログ一覧 */
+  .set-bar { display: flex; justify-content: space-between; align-items: center; background: #f3f3f3; padding: 6px 8px; border-radius: 5px; margin-bottom: 6px; font-size: 12px; font-weight: bold; }
+  .log-item { display: flex; align-items: center; gap: 7px; padding: 7px 6px; border-bottom: 1px solid #eee; font-size: 12px; }
+  .log-item:last-child { border-bottom: none; }
+  .res-badge { width: 24px; height: 24px; border-radius: 4px; font-weight: 900; font-size: 12px; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .res-badge.w { background: #d32f2f; }
+  .res-badge.l { background: #1976d2; }
+  .log-body { flex: 1; min-width: 0; }
+  .log-opp { font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-sub { font-size: 10.5px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .del-btn { border: none; background: transparent; color: #aaa; font-size: 15px; padding: 4px 6px; cursor: pointer; flex-shrink: 0; }
+
+  /* 分析タブ */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .stat-card { border: 1px solid #ddd; border-radius: 6px; padding: 8px 4px; text-align: center; background: #fafafa; }
+  .stat-num { font-size: 18px; font-weight: 900; color: #222; }
+  .stat-num.high { color: #d32f2f; }
+  .stat-lbl { font-size: 10.5px; color: #666; margin-top: 2px; }
+
+  .rank-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rank-table th { background: #f3f3f3; color: #555; font-size: 11px; padding: 6px 4px; text-align: left; border-bottom: 1px solid #ddd; }
+  .rank-table th.num, .rank-table td.num { text-align: right; }
+  .rank-table td { padding: 7px 4px; border-bottom: 1px solid #eee; }
+  .wr-good { color: #d32f2f; font-weight: bold; }
+  .wr-bad { color: #1976d2; font-weight: bold; }
+
+  /* データ管理タブ */
+  .io-area { width: 100%; height: 110px; border: 1px solid #ccc; border-radius: 5px; padding: 6px; font-size: 11px; font-family: monospace; margin: 6px 0; background: #fafafa; }
+  .io-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .io-btn { padding: 9px; border: 1px solid #bbb; border-radius: 5px; background: #f5f5f5; font-weight: bold; font-size: 12px; color: #222; cursor: pointer; }
+  .io-btn.danger { color: #d32f2f; border-color: #e0a0a0; background: #fff8f8; margin-top: 12px; width: 100%; }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(34,34,34,0.92); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 12.5px; font-weight: bold; z-index: 300; display: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <button type="button" class="nav-btn active" onclick="switchTab('rec', this)">対戦記録</button>
+  <button type="button" class="nav-btn" onclick="switchTab('stat', this)">環境・勝率分析</button>
+  <button type="button" class="nav-btn" onclick="switchTab('data', this)">データ管理</button>
+</div>
+
+<div class="league-bar" id="leagueBar">
+  <button type="button" class="lg-btn active" data-lg="SL" onclick="setLeague('SL')">スーパー</button>
+  <button type="button" class="lg-btn" data-lg="HL" onclick="setLeague('HL')">ハイパー</button>
+  <button type="button" class="lg-btn" data-lg="ML" onclick="setLeague('ML')">マスター</button>
+  <button type="button" class="lg-btn" data-lg="SP" onclick="setLeague('SP')">特殊カップ</button>
+</div>
+
+<!-- タブ1：対戦記録 -->
+<div id="pane-rec" class="tab-pane active">
+  <div class="hist-bar" id="histBar"></div>
+
+  <div class="search-row">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="ポケモン検索してスロットへ追加" autocomplete="off">
+      <div id="dropdown" class="dropdown"></div>
+    </div>
+    <button type="button" class="clear-btn" onclick="clearSearch()">×</button>
+  </div>
+
+  <!-- 自分のパーティ -->
+  <div class="sec-box">
+    <div class="sec-head">
+      <span id="myHeadLabel">マイパーティ（枠タップで編集）</span>
+      <button type="button" class="mini-btn" onclick="saveCurrentPreset()">パーティ保存</button>
+    </div>
+    <div class="my-presets" id="presetBar"></div>
+    <div class="party-grid" id="myGrid"></div>
+  </div>
+
+  <!-- 相手のパーティ -->
+  <div class="sec-box">
+    <div class="sec-head">
+      <span>相手パーティ（履歴/検索タップで順に入力）</span>
+      <button type="button" class="mini-btn" onclick="clearOpp()">クリア</button>
+    </div>
+    <div class="party-grid" id="oppGrid"></div>
+  </div>
+
+  <input type="text" id="memoInput" class="memo-input" placeholder="一言メモ（任意：技構成・立ち回り・レートなど）">
+
+  <div class="result-btns">
+    <button type="button" class="btn-win" onclick="recordMatch('W')">WIN（勝ち）</button>
+    <button type="button" class="btn-lose" onclick="recordMatch('L')">LOSE（負け）</button>
+  </div>
+
+  <div style="margin-top: 12px;">
+    <div class="set-bar" id="setSummary">直近の対戦履歴</div>
+    <div class="sec-box" style="padding: 2px 6px;" id="recentLogs"></div>
+  </div>
+</div>
+
+<!-- タブ2：環境・勝率分析 -->
+<div id="pane-stat" class="tab-pane">
+  <div class="stat-grid" id="statSummary"></div>
+
+  <div class="sec-box">
+    <div class="sec-head"><span>マイパーティ別 勝率</span></div>
+    <table class="rank-table" id="partyStatTable"></table>
+  </div>
+
+  <div class="sec-box">
+    <div class="sec-head"><span>相手の初手 遭遇ランキング＆対初手勝率</span></div>
+    <table class="rank-table" id="leadStatTable"></table>
+  </div>
+
+  <div class="sec-box">
+    <div class="sec-head"><span>負け越しが多い相手ポケモン（初手＋裏）</span></div>
+    <table class="rank-table" id="weakStatTable"></table>
+  </div>
+</div>
+
+<!-- タブ3：データ管理 -->
+<div id="pane-data" class="tab-pane">
+  <div class="sec-box">
+    <div class="sec-head"><span id="dexStatusTxt">図鑑データ確認中...</span></div>
+    <button type="button" class="io-btn" style="width:100%;" onclick="loadPokedex(true)">ポケモン図鑑を再取得</button>
+  </div>
+
+  <div class="sec-box">
+    <div class="sec-head"><span>戦績データのバックアップ・復元（JSON）</span></div>
+    <div class="io-btns">
+      <button type="button" class="io-btn" onclick="exportData()">データを書き出し</button>
+      <button type="button" class="io-btn" onclick="importData()">テキストから復元</button>
+    </div>
+    <textarea id="ioArea" class="io-area" placeholder="「データを書き出し」を押すとここにバックアップ用テキストが出ます。別端末に移すときは貼り付けて「テキストから復元」を押してください。"></textarea>
+    <button type="button" class="io-btn danger" onclick="clearLeagueLogs()">現在選択中リーグの戦績をすべて削除</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const DEX_KEY = "pogo_log_dex_v1";
+const LOG_KEY = "pogo_gbl_logs_v1";
+const PRESET_KEY = "pogo_gbl_presets_v1";
+const HIST_KEY = "pogo_gbl_hist_v1";
+
+const FALLBACK_DEX = [
+  { id: "azumarill", n: "マリルリ" }, { id: "clodsire", n: "ドオー" },
+  { id: "talonflame", n: "ファイアロー" }, { id: "feraligatr", n: "オーダイル" },
+  { id: "gastrodon", n: "トリトドン" }, { id: "quagsire", n: "ヌオー" },
+  { id: "charjabug", n: "デンヂムシ" }, { id: "greninja", n: "ゲッコウガ" },
+  { id: "sableye", n: "ヤミラミ" }, { id: "ninetales_alolan", n: "キュウコン(アローラ)" },
+  { id: "jellicent", n: "ブルンゲル" }, { id: "dudunsparce", n: "ノココッチ" },
+  { id: "diggersby", n: "ホルード" }, { id: "corviknight", n: "アーマーガア" },
+  { id: "altaria", n: "チルタリス" }, { id: "primeape", n: "オコリザル" },
+  { id: "annihilape", n: "コノヨザル" }, { id: "malamar", n: "カラマネロ" },
+  { id: "dunsparce", n: "ノコッチ" }, { id: "clefable", n: "ピクシー" }
+];
+
+const EXTRA_DEX_JA = {
+  891:"ダクマ", 892:"ウーラオス", 893:"ザルード", 894:"レジエレキ", 895:"レジドラゴ",
+  896:"ブリザポス", 897:"レイスポス", 898:"バドレックス", 899:"アヤシシ", 900:"バサギリ",
+  901:"ガチグマ", 902:"イダイトウ", 903:"オオニューラ", 904:"ハリーマン", 905:"ラブトロス",
+  906:"ニャオハ", 907:"ニャローテ", 908:"マスカーニャ", 909:"ホゲータ", 910:"アチゲータ",
+  911:"ラウドボーン", 912:"クワッス", 913:"ウェルカモ", 914:"ウェーニバル", 920:"エクスレッグ",
+  923:"パーモット", 925:"イッカネズミ", 927:"バウッツェル", 930:"オリーヴァ", 934:"キョジオーン",
+  936:"グレンアルマ", 937:"ソウブレイズ", 939:"ハラバリー", 941:"タイカイデン", 945:"タギングル",
+  947:"アノホラグサ", 949:"リククラゲ", 950:"ガケガニ", 952:"スコヴィラン", 954:"ベラカス",
+  956:"クエスパトラ", 959:"デカヌチャン", 961:"ウミトリオ", 962:"オトシドリ", 964:"イルカマン",
+  966:"ブロロローム", 967:"モトトカゲ", 968:"ミミズズ", 970:"キラフロル", 972:"ハカドッグ",
+  973:"カラミンゴ", 975:"ハルクジラ", 976:"ミガルーサ", 977:"ヘイラッシャ", 978:"シャリタツ",
+  979:"コノヨザル", 980:"ドオー", 981:"リキキリン", 982:"ノココッチ", 983:"ドドゲザン",
+  984:"イダイナキバ", 985:"サケブシッポ", 986:"アラブルタケ", 987:"ハバタクカミ", 988:"チヲハウハネ",
+  989:"スナノケガワ", 990:"テツノワダチ", 991:"テツノツツミ", 992:"テツノカイナ", 993:"テツノコウベ",
+  994:"テツノドクガ", 995:"テツノイバラ", 998:"セグレイブ", 1000:"サーフゴー",
+  1001:"チオンジェン", 1002:"パオジアン", 1003:"ディンルー", 1004:"イーユイ", 1005:"トドロクツキ",
+  1006:"テツノブジン", 1007:"コライドン", 1008:"ミライドン", 1018:"ブリジュラス", 1019:"カミツオロチ"
+};
+
+const FORM_SUFFIX_JA = [
+  ["_paldean_combat","(パルデア格闘)"], ["_paldean_blaze","(パルデア炎)"], ["_paldean_aqua","(パルデア水)"],
+  ["_combat","(パルデア格闘)"], ["_blaze","(パルデア炎)"], ["_aqua","(パルデア水)"],
+  ["_alolan","(アローラ)"], ["_galarian","(ガラル)"], ["_hisuian","(ヒスイ)"], ["_paldean","(パルデア)"],
+  ["_armored","(アーマード)"], ["_libre","(マスクド)"],
+  ["_origin","(オリジン)"], ["_altered","(アナザー)"], ["_therian","(れいじゅう)"], ["_incarnate","(けしん)"],
+  ["_defense","(ディフェンス)"], ["_attack","(アタック)"], ["_speed","(スピード)"],
+  ["_shield","(シールド)"], ["_blade","(ブレード)"], ["_bloodmoon","(アカツキ)"],
+  ["_crowned_sword","(けんのおう)"], ["_crowned_shield","(たてのおう)"],
+  ["_dusk_mane","(たそがれ)"], ["_dawn_wings","(あかつき)"], ["_black","(ブラック)"], ["_white","(ホワイト)"],
+  ["_zen","(ダルマ)"], ["_aria","(ボイス)"], ["_pirouette","(ステップ)"],
+  ["_complete","(パーフェクト)"], ["_single_strike","(いちげき)"], ["_rapid_strike","(れんげき)"],
+  ["_wash","(ウォッシュ)"], ["_heat","(ヒート)"], ["_mow","(カット)"], ["_frost","(フロスト)"], ["_fan","(スピン)"],
+  ["_midnight","(まよなか)"], ["_midday","(まひる)"], ["_dusk","(たそがれ)"]
+];
+
+function safeGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) ?? fallback) : fallback;
+  } catch (e) { return fallback; }
+}
+function safeSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+let DEX = FALLBACK_DEX;
+let currentLeague = "SL";
+let logs = safeGet(LOG_KEY, []);
+let presets = safeGet(PRESET_KEY, { SL: [], HL: [], ML: [], SP: [] });
+let historyIds = safeGet(HIST_KEY, [
+  "azumarill", "clodsire", "talonflame", "feraligatr", "gastrodon",
+  "quagsire", "charjabug", "greninja", "sableye", "ninetales_alolan",
+  "jellicent", "dudunsparce", "diggersby", "corviknight", "altaria"
+]);
+
+let myTeam = [null, null, null];
+let oppTeam = [null, null, null];
+// 入力ターゲット: { side: 'opp'|'my', idx: 0..2 }
+let activeTarget = { side: "opp", idx: 0 };
+
+let ddMatches = [];
+let ddRendered = 0;
+
+function norm(str) {
+  const half = (str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  const kata = half.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
+  const smallMap = { "ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ","ッ":"ツ","ャ":"ヤ","ュ":"ユ","ョ":"ヨ","ヮ":"ワ" };
+  return kata.replace(/[ァィゥェォッャュョヮ]/g, m => smallMap[m] || m).toLowerCase();
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = "none"; }, 1800);
+}
+
+function getPokeName(id) {
+  if (!id) return "";
+  const p = DEX.find(x => x.id === id);
+  return p ? p.n : id;
+}
+
+// 図鑑ロード（オフライン対応）
+async function loadPokedex(force = false) {
+  const st = document.getElementById("dexStatusTxt");
+  if (!force) {
+    const cached = safeGet(DEX_KEY, null);
+    if (Array.isArray(cached) && cached.length > 300) {
+      DEX = cached;
+      initDex(st, `図鑑オフライン対応済 (${DEX.length}種)`);
+      return;
+    }
+  }
+  st.textContent = "ポケモン図鑑を取得中...";
+  try {
+    const [gmRes, dexRes] = await Promise.all([
+      fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json"),
+      fetch("https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json")
+    ]);
+    if (!gmRes.ok) throw new Error();
+    const gm = await gmRes.json();
+    const dexRaw = dexRes.ok ? await dexRes.json() : [];
+
+    const jaMap = { ...EXTRA_DEX_JA };
+    const clean = s => (s || "").replace(/^(アローラ|ガラル|ヒスイ|パルデア)[\s　]+/, "").trim();
+    dexRaw.forEach(p => {
+      if (p.dexNr && p.names?.Japanese && !jaMap[p.dexNr]) jaMap[p.dexNr] = clean(p.names.Japanese);
+    });
+
+    const seen = new Set();
+    const list = [];
+    (gm.pokemon || []).forEach(p => {
+      const sid = p.speciesId || "";
+      const tags = p.tags || [];
+      if (
+        tags.includes("shadow") || tags.includes("mega") || tags.includes("duplicate") ||
+        sid.includes("_shadow") || sid.includes("_mega") || sid.includes("_primal") ||
+        sid.includes("_xs") || sid.includes("_xl") || sid.startsWith("unown_") ||
+        (sid.startsWith("arceus_") && sid !== "arceus") ||
+        (sid.startsWith("silvally_") && sid !== "silvally") ||
+        (sid.startsWith("pikachu_") && sid !== "pikachu_libre") ||
+        sid.includes("_5th_") || sid.includes("_flying") || sid.includes("_pop_star") || sid.includes("_rock_star") || sid.includes("_phd") || sid.includes("_belle") ||
+        sid.startsWith("vivillon_") || sid.startsWith("furfrou_") || sid.startsWith("spinda_") ||
+        sid.startsWith("flabebe_") || sid.startsWith("floette_") || sid.startsWith("florges_") ||
+        sid.startsWith("deerling_") || sid.startsWith("sawsbuck_") || sid.startsWith("alcremie_") ||
+        sid.startsWith("squawkabilly_")
+      ) return;
+      const base = jaMap[p.dex];
+      if (!base) return;
+      let suffix = "";
+      for (const [k, label] of FORM_SUFFIX_JA) {
+        if (sid.endsWith(k)) {
+          if ((k === "_female" && base.includes("♀")) || (k === "_male" && base.includes("♂"))) break;
+          suffix = label; break;
+        }
+      }
+      const full = base + suffix;
+      if (seen.has(full)) return;
+      seen.add(full);
+      list.push({ id: sid, n: full });
+    });
+
+    DEX = list;
+    safeSet(DEX_KEY, DEX);
+    initDex(st, `図鑑保存完了 (${DEX.length}種)`);
+  } catch (e) {
+    initDex(st, `内蔵図鑑で動作中 (${DEX.length}種)`);
+  }
+}
+
+function initDex(stEl, msg) {
+  DEX.forEach(p => { p._norm = norm(p.n); });
+  if (stEl) stEl.textContent = msg;
+  // 直前のマイパーティを復元
+  const lgPresets = presets[currentLeague] || [];
+  if (lgPresets.length > 0 && myTeam.every(x => !x)) {
+    myTeam = [...lgPresets[0]];
+  }
+  renderAll();
+}
+
+// タブ・リーグ切替
+function switchTab(tab, btn) {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.getElementById("pane-" + tab).classList.add("active");
+  if (tab === "stat") renderAnalytics();
+}
+
+function setLeague(lg) {
+  currentLeague = lg;
+  document.querySelectorAll(".lg-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.lg === lg);
+  });
+  const lgPresets = presets[lg] || [];
+  myTeam = lgPresets.length > 0 ? [...lgPresets[0]] : [null, null, null];
+  oppTeam = [null, null, null];
+  activeTarget = myTeam.every(Boolean) ? { side: "opp", idx: 0 } : { side: "my", idx: 0 };
+  renderAll();
+  if (document.getElementById("pane-stat").classList.contains("active")) renderAnalytics();
+}
+
+// 履歴バー（2x2文字）
+function getHistChars(name) {
+  const m = name.match(/^([^\(（]+)[\(（]([^\)）]+)[\)）]/);
+  if (m) {
+    const base = m[1].slice(0, 3).padEnd(3, "　");
+    const tag = m[2].slice(0, 1);
+    return [base[0], base[1], base[2], tag];
+  }
+  const s = name.slice(0, 4).padEnd(4, "　");
+  return [s[0], s[1], s[2], null, s[3]];
+}
+
+function renderHistory() {
+  const bar = document.getElementById("histBar");
+  bar.innerHTML = "";
+  historyIds.forEach(id => {
+    const p = DEX.find(x => x.id === id);
+    if (!p) return;
+    const ch = getHistChars(p.n);
+    const item = document.createElement("div");
+    item.className = "hist-item";
+    const c4 = ch[3] ? `<span class="hist-tag">${ch[3]}</span>` : `<span>${ch[4]}</span>`;
+    item.innerHTML = `<span>${ch[0]}</span><span>${ch[1]}</span><span>${ch[2]}</span>${c4}`;
+    item.onclick = () => assignPokemon(id);
+    bar.appendChild(item);
+  });
+}
+
+// スロットへの割り当て（タップ順送り）
+function assignPokemon(id) {
+  historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
+  safeSet(HIST_KEY, historyIds);
+
+  if (activeTarget.side === "my") {
+    myTeam[activeTarget.idx] = id;
+    const nextEmpty = myTeam.indexOf(null);
+    if (nextEmpty !== -1) activeTarget = { side: "my", idx: nextEmpty };
+    else activeTarget = { side: "opp", idx: 0 };
+  } else {
+    oppTeam[activeTarget.idx] = id;
+    const nextEmpty = oppTeam.indexOf(null);
+    if (nextEmpty !== -1) activeTarget = { side: "opp", idx: nextEmpty };
+    else activeTarget = { side: "opp", idx: (activeTarget.idx + 1) % 3 };
+  }
+
+  searchInput.value = "";
+  dropdown.style.display = "none";
+  searchInput.blur();
+  renderAll();
+}
+
+function setTarget(side, idx) {
+  activeTarget = { side, idx };
+  renderSlots();
+}
+
+function clearOpp() {
+  oppTeam = [null, null, null];
+  activeTarget = { side: "opp", idx: 0 };
+  renderSlots();
+}
+
+// マイパーティ保存・切替
+function saveCurrentPreset() {
+  if (!myTeam[0] || !myTeam[1] || !myTeam[2]) {
+    showToast("マイパーティ3体を選択してから保存してください");
+    return;
+  }
+  const list = presets[currentLeague] || [];
+  const key = myTeam.join("|");
+  const filtered = list.filter(t => t.join("|") !== key);
+  filtered.unshift([...myTeam]);
+  presets[currentLeague] = filtered.slice(0, 8);
+  safeSet(PRESET_KEY, presets);
+  renderPresets();
+  showToast("マイパーティを保存しました");
+}
+
+function loadPreset(idx) {
+  const list = presets[currentLeague] || [];
+  if (!list[idx]) return;
+  myTeam = [...list[idx]];
+  activeTarget = { side: "opp", idx: 0 };
+  renderSlots();
+  renderPresets();
+}
+
+function renderPresets() {
+  const bar = document.getElementById("presetBar");
+  const list = presets[currentLeague] || [];
+  bar.innerHTML = "";
+  if (list.length === 0) return;
+  const curKey = myTeam.join("|");
+  list.forEach((team, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset-chip" + (team.join("|") === curKey ? " active" : "");
+    btn.textContent = team.map(id => getPokeName(id).slice(0, 3)).join("/");
+    btn.onclick = () => loadPreset(idx);
+    bar.appendChild(btn);
+  });
+}
+
+function renderSlots() {
+  const roles = ["初手", "引き先", "ラスト"];
+  const myGrid = document.getElementById("myGrid");
+  const oppGrid = document.getElementById("oppGrid");
+
+  myGrid.innerHTML = roles.map((r, i) => {
+    const id = myTeam[i];
+    const isT = activeTarget.side === "my" && activeTarget.idx === i;
+    return `
+      <div class="slot-box ${isT ? "my-target" : ""}" onclick="setTarget('my', ${i})">
+        <div class="slot-role">${r}</div>
+        ${id ? `<div class="slot-name">${getPokeName(id)}</div>` : `<div class="slot-empty">未選択</div>`}
+      </div>
+    `;
+  }).join("");
+
+  oppGrid.innerHTML = roles.map((r, i) => {
+    const id = oppTeam[i];
+    const isT = activeTarget.side === "opp" && activeTarget.idx === i;
+    return `
+      <div class="slot-box ${isT ? "target" : ""}" onclick="setTarget('opp', ${i})">
+        <div class="slot-role">${r}</div>
+        ${id ? `<div class="slot-name">${getPokeName(id)}</div>` : `<div class="slot-empty">未選択</div>`}
+      </div>
+    `;
+  }).join("");
+}
+
+// 対戦記録の保存
+function recordMatch(res) {
+  if (!oppTeam[0] && !oppTeam[1] && !oppTeam[2]) {
+    showToast("相手のポケモンを1体以上選択してください");
+    return;
+  }
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    ts: Date.now(),
+    lg: currentLeague,
+    my: [...myTeam],
+    opp: [...oppTeam],
+    res,
+    memo: document.getElementById("memoInput").value.trim()
+  };
+  logs.unshift(entry);
+  safeSet(LOG_KEY, logs);
+
+  // 相手パーティとメモだけリセットして次の試合へ即移行
+  oppTeam = [null, null, null];
+  activeTarget = { side: "opp", idx: 0 };
+  document.getElementById("memoInput").value = "";
+  renderAll();
+  showToast(res === "W" ? "WIN を記録しました" : "LOSE を記録しました");
+}
+
+function deleteLog(id) {
+  logs = logs.filter(x => x.id !== id);
+  safeSet(LOG_KEY, logs);
+  renderRecentLogs();
+  if (document.getElementById("pane-stat").classList.contains("active")) renderAnalytics();
+}
+
+function renderRecentLogs() {
+  const lgLogs = logs.filter(x => x.lg === currentLeague);
+  const sumEl = document.getElementById("setSummary");
+  const listEl = document.getElementById("recentLogs");
+
+  const wins = lgLogs.filter(x => x.res === "W").length;
+  const total = lgLogs.length;
+  const rate = total ? Math.round((wins / total) * 100) : 0;
+
+  // 直近1セット（最大5戦）の集計
+  const curSetSize = total === 0 ? 0 : (total % 5 === 0 ? 5 : total % 5);
+  const curSet = lgLogs.slice(0, curSetSize);
+  const setW = curSet.filter(x => x.res === "W").length;
+  const setL = curSetSize - setW;
+
+  sumEl.innerHTML = total === 0
+    ? `<span>戦績なし</span><span>0戦</span>`
+    : `<span>現在セット: ${setW}勝${setL}敗 (${curSetSize}/5戦)</span><span>通算 ${wins}勝${total - wins}敗 (${rate}%)</span>`;
+
+  if (lgLogs.length === 0) {
+    listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#999;">上の履歴バーか検索欄から相手パーティを選んで記録してください</div>`;
+    return;
+  }
+
+  listEl.innerHTML = lgLogs.slice(0, 30).map(item => {
+    const oppStr = item.opp.map(id => id ? getPokeName(id) : "？").join(" / ");
+    const myStr = item.my.some(Boolean) ? item.my.map(id => id ? getPokeName(id).slice(0, 3) : "-").join("/") : "";
+    const d = new Date(item.ts);
+    const timeStr = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    const subParts = [timeStr, myStr ? `自:${myStr}` : "", item.memo].filter(Boolean).join(" ・ ");
+
+    return `
+      <div class="log-item">
+        <div class="res-badge ${item.res === "W" ? "w" : "l"}">${item.res}</div>
+        <div class="log-body">
+          <div class="log-opp">${oppStr}</div>
+          <div class="log-sub">${subParts}</div>
+        </div>
+        <button type="button" class="del-btn" onclick="deleteLog('${item.id}')">×</button>
+      </div>
+    `;
+  }).join("");
+}
+
+// 環境・勝率分析
+function renderAnalytics() {
+  const lgLogs = logs.filter(x => x.lg === currentLeague);
+  const total = lgLogs.length;
+  const wins = lgLogs.filter(x => x.res === "W").length;
+  const losses = total - wins;
+  const wr = total ? ((wins / total) * 100).toFixed(1) : "0.0";
+
+  document.getElementById("statSummary").innerHTML = `
+    <div class="stat-card"><div class="stat-num">${total}戦</div><div class="stat-lbl">総対戦数</div></div>
+    <div class="stat-card"><div class="stat-num">${wins}勝 ${losses}敗</div><div class="stat-lbl">戦績</div></div>
+    <div class="stat-card"><div class="stat-num ${Number(wr) >= 55 ? "high" : ""}">${wr}%</div><div class="stat-lbl">勝率</div></div>
+  `;
+
+  // 1. マイパーティ別勝率
+  const pMap = new Map();
+  lgLogs.forEach(item => {
+    if (!item.my || !item.my.some(Boolean)) return;
+    const key = item.my.map(id => id ? getPokeName(id) : "？").join(" / ");
+    const cur = pMap.get(key) || { w: 0, t: 0 };
+    cur.t++;
+    if (item.res === "W") cur.w++;
+    pMap.set(key, cur);
+  });
+  const pArr = Array.from(pMap.entries()).sort((a, b) => b[1].t - a[1].t);
+  document.getElementById("partyStatTable").innerHTML = pArr.length === 0
+    ? `<tr><td style="color:#999;">マイパーティを登録して対戦するとここに勝率が出ます</td></tr>`
+    : `<thead><tr><th>使用パーティ</th><th class="num">試合</th><th class="num">勝敗</th><th class="num">勝率</th></tr></thead><tbody>` +
+      pArr.map(([name, s]) => {
+        const r = Math.round((s.w / s.t) * 100);
+        return `<tr><td>${name}</td><td class="num">${s.t}</td><td class="num">${s.w}-${s.t - s.w}</td><td class="num ${r >= 55 ? "wr-good" : r <= 45 ? "wr-bad" : ""}">${r}%</td></tr>`;
+      }).join("") + `</tbody>`;
+
+  // 2. 相手の初手遭遇ランキング
+  const leadMap = new Map();
+  lgLogs.forEach(item => {
+    const lid = item.opp && item.opp[0];
+    if (!lid) return;
+    const cur = leadMap.get(lid) || { w: 0, t: 0 };
+    cur.t++;
+    if (item.res === "W") cur.w++;
+    leadMap.set(lid, cur);
+  });
+  const leadArr = Array.from(leadMap.entries()).sort((a, b) => b[1].t - a[1].t).slice(0, 15);
+  document.getElementById("leadStatTable").innerHTML = leadArr.length === 0
+    ? `<tr><td style="color:#999;">データがありません</td></tr>`
+    : `<thead><tr><th>相手の初手</th><th class="num">遭遇数</th><th class="num">割合</th><th class="num">勝率</th></tr></thead><tbody>` +
+      leadArr.map(([id, s]) => {
+        const pct = Math.round((s.t / total) * 100);
+        const r = Math.round((s.w / s.t) * 100);
+        return `<tr><td><b>${getPokeName(id)}</b></td><td class="num">${s.t}回</td><td class="num">${pct}%</td><td class="num ${r >= 55 ? "wr-good" : r <= 40 ? "wr-bad" : ""}">${r}%</td></tr>`;
+      }).join("") + `</tbody>`;
+
+  // 3. 苦手ポケモン（2戦以上遭遇し、負け越しが多い順）
+  const allOppMap = new Map();
+  lgLogs.forEach(item => {
+    const uniqOpp = Array.from(new Set((item.opp || []).filter(Boolean)));
+    uniqOpp.forEach(oid => {
+      const cur = allOppMap.get(oid) || { w: 0, t: 0 };
+      cur.t++;
+      if (item.res === "W") cur.w++;
+      allOppMap.set(oid, cur);
+    });
+  });
+  const weakArr = Array.from(allOppMap.entries())
+    .filter(([, s]) => s.t >= 2 && (s.t - s.w) > s.w)
+    .sort((a, b) => ((b[1].t - b[1].w) - b[1].w) - ((a[1].t - a[1].w) - a[1].w) || (a[1].w / a[1].t - b[1].w / b[1].t))
+    .slice(0, 12);
+
+  document.getElementById("weakStatTable").innerHTML = weakArr.length === 0
+    ? `<tr><td style="color:#999;">2戦以上遭遇して負け越している相手はまだいません</td></tr>`
+    : `<thead><tr><th>苦手ポケモン</th><th class="num">勝-負</th><th class="num">勝率</th></tr></thead><tbody>` +
+      weakArr.map(([id, s]) => {
+        const r = Math.round((s.w / s.t) * 100);
+        return `<tr><td><b>${getPokeName(id)}</b></td><td class="num">${s.w}勝${s.t - s.w}敗</td><td class="num wr-bad">${r}%</td></tr>`;
+      }).join("") + `</tbody>`;
+}
+
+// バックアップ・復元
+function exportData() {
+  const payload = JSON.stringify({ logs, presets, historyIds });
+  document.getElementById("ioArea").value = payload;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(payload).then(() => showToast("クリップボードにコピーしました")).catch(() => showToast("書き出しました"));
+  } else {
+    showToast("書き出しました");
+  }
+}
+
+function importData() {
+  const raw = document.getElementById("ioArea").value.trim();
+  if (!raw) { showToast("復元するテキストを貼り付けてください"); return; }
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.logs)) {
+      logs = parsed.logs;
+      safeSet(LOG_KEY, logs);
+    }
+    if (parsed.presets && typeof parsed.presets === "object") {
+      presets = parsed.presets;
+      safeSet(PRESET_KEY, presets);
+    }
+    if (Array.isArray(parsed.historyIds)) {
+      historyIds = parsed.historyIds;
+      safeSet(HIST_KEY, historyIds);
+    }
+    setLeague(currentLeague);
+    showToast("データを復元しました");
+  } catch (e) {
+    showToast("データ形式が正しくありません");
+  }
+}
+
+function clearLeagueLogs() {
+  if (!confirm("現在選択中のリーグの戦績をすべて削除しますか？")) return;
+  logs = logs.filter(x => x.lg !== currentLeague);
+  safeSet(LOG_KEY, logs);
+  renderRecentLogs();
+  showToast("削除しました");
+}
+
+// 検索UI
+const searchInput = document.getElementById("searchInput");
+const dropdown = document.getElementById("dropdown");
+let isComposing = false;
+
+searchInput.addEventListener("compositionstart", () => { isComposing = true; });
+searchInput.addEventListener("compositionend", () => { isComposing = false; });
+searchInput.addEventListener("focus", () => { renderDropdown(searchInput.value); dropdown.style.display = "block"; });
+searchInput.addEventListener("input", () => { renderDropdown(searchInput.value); dropdown.style.display = "block"; });
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !isComposing) {
+    const first = dropdown.querySelector(".dd-item");
+    if (first) first.click();
+  }
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-row")) dropdown.style.display = "none";
+});
+dropdown.addEventListener("scroll", () => {
+  if (ddRendered >= ddMatches.length) return;
+  if (dropdown.scrollTop + dropdown.clientHeight >= dropdown.scrollHeight - 100) appendDropdownBatch();
+});
+
+function clearSearch() {
+  searchInput.value = "";
+  dropdown.style.display = "none";
+  searchInput.blur();
+}
+
+function renderDropdown(q) {
+  const nq = norm(q.trim());
+  ddMatches = DEX.filter(p => !nq || (p._norm || norm(p.n)).includes(nq));
+  if (nq) {
+    ddMatches.sort((a, b) => ((a._norm || norm(a.n)).startsWith(nq) ? 0 : 1) - ((b._norm || norm(b.n)).startsWith(nq) ? 0 : 1));
+  }
+  dropdown.innerHTML = "";
+  dropdown.scrollTop = 0;
+  ddRendered = 0;
+  appendDropdownBatch();
+}
+
+function appendDropdownBatch() {
+  const frag = document.createDocumentFragment();
+  const end = Math.min(ddRendered + 80, ddMatches.length);
+  for (let i = ddRendered; i < end; i++) {
+    const p = ddMatches[i];
+    const div = document.createElement("div");
+    div.className = "dd-item";
+    div.textContent = p.n;
+    div.onclick = () => assignPokemon(p.id);
+    frag.appendChild(div);
+  }
+  dropdown.appendChild(frag);
+  ddRendered = end;
+}
+
+function renderAll() {
+  renderHistory();
+  renderPresets();
+  renderSlots();
+  renderRecentLogs();
+}
+
+loadPokedex(false);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
