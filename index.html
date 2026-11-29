@@ -20,8 +20,9 @@
   .lg-btn { flex: 1; padding: 6px 2px; border: 1px solid #ccc; border-radius: 4px; background: #fafafa; font-size: 11.5px; font-weight: bold; color: #555; cursor: pointer; }
   .lg-btn.active { background: #1976d2; color: #fff; border-color: #1976d2; }
 
-  /* 2x2 履歴バー（共通） */
-  .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 6px; scrollbar-width: none; user-select: none; }
+  /* 2x2 履歴バー（使用したポケモンだけ表示） */
+  .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 4px; scrollbar-width: none; user-select: none; }
+  .hist-bar:empty { display: none; }
   .hist-bar::-webkit-scrollbar { display: none; }
   .hist-item { width: 28px; height: 28px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center; font-size: 10px; font-weight: bold; line-height: 1; color: #444; background: #f2f2f2; border-radius: 4px; cursor: pointer; letter-spacing: -1px; }
   .hist-item:active { background: #e0e0e0; }
@@ -30,10 +31,10 @@
   /* 検索バー */
   .search-row { display: flex; gap: 5px; margin-bottom: 8px; }
   .search-wrap { position: relative; flex: 1; min-width: 0; }
-  .search-input { width: 100%; height: 38px; padding: 0 10px; font-size: 15px; font-weight: bold; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #222; }
+  .search-input { width: 100%; height: 40px; padding: 0 10px; font-size: 15px; font-weight: bold; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #222; }
   .search-input:focus { outline: none; border-color: #333; background: #fff; }
-  .clear-btn { width: 38px; height: 38px; flex-shrink: 0; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #666; font-size: 17px; font-weight: bold; cursor: pointer; }
-  .dropdown { display: none; position: absolute; top: 40px; left: 0; width: calc(100vw - 16px); max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1.5px solid #555; border-radius: 6px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .clear-btn { width: 40px; height: 40px; flex-shrink: 0; border: 1.5px solid #bbb; border-radius: 6px; background: #f9f9f9; color: #666; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .dropdown { display: none; position: absolute; top: 42px; left: 0; width: calc(100vw - 16px); max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1.5px solid #555; border-radius: 6px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .dd-item { padding: 10px 12px; font-size: 14.5px; border-bottom: 1px solid #eee; cursor: pointer; }
   .dd-item:active { background: #f0f0f0; }
 
@@ -42,7 +43,7 @@
   .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11.5px; font-weight: bold; color: #555; }
   .mini-btn { border: 1px solid #ccc; background: #f5f5f5; color: #444; padding: 2px 7px; border-radius: 4px; font-size: 11px; cursor: pointer; }
 
-  /* 3体スロット表示（自分／相手共通） */
+  /* 3体スロット表示 */
   .party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .slot-box { border: 1.5px solid #ddd; border-radius: 5px; padding: 6px 4px; text-align: center; background: #fafafa; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
   .slot-box.target { border-color: #1976d2; background: #eef6ff; }
@@ -57,12 +58,14 @@
   .preset-chip { flex-shrink: 0; border: 1px solid #ccc; background: #f7f7f7; color: #333; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
   .preset-chip.active { background: #2e7d32; color: #fff; border-color: #2e7d32; }
 
-  /* メモ＆勝敗ボタン */
+  /* メモ＆勝敗ボタン（WIN / DRAW / LOSE） */
   .memo-input { width: 100%; height: 34px; border: 1px solid #ccc; border-radius: 5px; padding: 0 8px; font-size: 13px; margin-bottom: 8px; background: #fafafa; }
-  .result-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .btn-win, .btn-lose { height: 44px; border: none; border-radius: 6px; font-size: 16px; font-weight: 900; color: #fff; cursor: pointer; letter-spacing: 0.5px; }
+  .result-btns { display: grid; grid-template-columns: 1fr 0.85fr 1fr; gap: 6px; }
+  .btn-win, .btn-draw, .btn-lose { height: 44px; border: none; border-radius: 6px; font-size: 15px; font-weight: 900; color: #fff; cursor: pointer; letter-spacing: 0.3px; }
   .btn-win { background: #d32f2f; }
   .btn-win:active { background: #b71c1c; }
+  .btn-draw { background: #6b7280; }
+  .btn-draw:active { background: #4b5563; }
   .btn-lose { background: #1976d2; }
   .btn-lose:active { background: #0d47a1; }
 
@@ -72,6 +75,7 @@
   .log-item:last-child { border-bottom: none; }
   .res-badge { width: 24px; height: 24px; border-radius: 4px; font-weight: 900; font-size: 12px; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .res-badge.w { background: #d32f2f; }
+  .res-badge.d { background: #6b7280; }
   .res-badge.l { background: #1976d2; }
   .log-body { flex: 1; min-width: 0; }
   .log-opp { font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -81,7 +85,7 @@
   /* 分析タブ */
   .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
   .stat-card { border: 1px solid #ddd; border-radius: 6px; padding: 8px 4px; text-align: center; background: #fafafa; }
-  .stat-num { font-size: 18px; font-weight: 900; color: #222; }
+  .stat-num { font-size: 17px; font-weight: 900; color: #222; }
   .stat-num.high { color: #d32f2f; }
   .stat-lbl { font-size: 10.5px; color: #666; margin-top: 2px; }
 
@@ -122,9 +126,9 @@
 <div id="pane-rec" class="tab-pane active">
   <div class="hist-bar" id="histBar"></div>
 
-  <div class="search-row">
+  <div class="search-row" id="searchRow">
     <div class="search-wrap">
-      <input type="text" id="searchInput" class="search-input" placeholder="ポケモン検索してスロットへ追加" autocomplete="off">
+      <input type="text" id="searchInput" class="search-input" placeholder="相手：初手 を検索" autocomplete="off">
       <div id="dropdown" class="dropdown"></div>
     </div>
     <button type="button" class="clear-btn" onclick="clearSearch()">×</button>
@@ -133,7 +137,7 @@
   <!-- 自分のパーティ -->
   <div class="sec-box">
     <div class="sec-head">
-      <span id="myHeadLabel">マイパーティ（枠タップで編集）</span>
+      <span>マイパーティ（枠タップで選択）</span>
       <button type="button" class="mini-btn" onclick="saveCurrentPreset()">パーティ保存</button>
     </div>
     <div class="my-presets" id="presetBar"></div>
@@ -143,7 +147,7 @@
   <!-- 相手のパーティ -->
   <div class="sec-box">
     <div class="sec-head">
-      <span>相手パーティ（履歴/検索タップで順に入力）</span>
+      <span>相手パーティ（枠タップで選択）</span>
       <button type="button" class="mini-btn" onclick="clearOpp()">クリア</button>
     </div>
     <div class="party-grid" id="oppGrid"></div>
@@ -152,8 +156,9 @@
   <input type="text" id="memoInput" class="memo-input" placeholder="一言メモ（任意：技構成・立ち回り・レートなど）">
 
   <div class="result-btns">
-    <button type="button" class="btn-win" onclick="recordMatch('W')">WIN（勝ち）</button>
-    <button type="button" class="btn-lose" onclick="recordMatch('L')">LOSE（負け）</button>
+    <button type="button" class="btn-win" onclick="recordMatch('W')">WIN</button>
+    <button type="button" class="btn-draw" onclick="recordMatch('D')">DRAW</button>
+    <button type="button" class="btn-lose" onclick="recordMatch('L')">LOSE</button>
   </div>
 
   <div style="margin-top: 12px;">
@@ -206,7 +211,7 @@
 const DEX_KEY = "pogo_log_dex_v1";
 const LOG_KEY = "pogo_gbl_logs_v1";
 const PRESET_KEY = "pogo_gbl_presets_v1";
-const HIST_KEY = "pogo_gbl_hist_v1";
+const HIST_KEY = "pogo_gbl_hist_v2";
 
 const FALLBACK_DEX = [
   { id: "azumarill", n: "マリルリ" }, { id: "clodsire", n: "ドオー" },
@@ -271,15 +276,11 @@ let DEX = FALLBACK_DEX;
 let currentLeague = "SL";
 let logs = safeGet(LOG_KEY, []);
 let presets = safeGet(PRESET_KEY, { SL: [], HL: [], ML: [], SP: [] });
-let historyIds = safeGet(HIST_KEY, [
-  "azumarill", "clodsire", "talonflame", "feraligatr", "gastrodon",
-  "quagsire", "charjabug", "greninja", "sableye", "ninetales_alolan",
-  "jellicent", "dudunsparce", "diggersby", "corviknight", "altaria"
-]);
+let historyIds = safeGet(HIST_KEY, []);
+if (!Array.isArray(historyIds)) historyIds = [];
 
 let myTeam = [null, null, null];
 let oppTeam = [null, null, null];
-// 入力ターゲット: { side: 'opp'|'my', idx: 0..2 }
 let activeTarget = { side: "opp", idx: 0 };
 
 let ddMatches = [];
@@ -377,7 +378,6 @@ async function loadPokedex(force = false) {
 function initDex(stEl, msg) {
   DEX.forEach(p => { p._norm = norm(p.n); });
   if (stEl) stEl.textContent = msg;
-  // 直前のマイパーティを復元
   const lgPresets = presets[currentLeague] || [];
   if (lgPresets.length > 0 && myTeam.every(x => !x)) {
     myTeam = [...lgPresets[0]];
@@ -435,8 +435,19 @@ function renderHistory() {
   });
 }
 
-// スロットへの割り当て（タップ順送り）
+// 同じパーティ内の他スロットで既に選択済みかチェック
+function isDuplicateInParty(id) {
+  const team = activeTarget.side === "my" ? myTeam : oppTeam;
+  return team.some((existingId, i) => i !== activeTarget.idx && existingId === id);
+}
+
+// スロットへの割り当て
 function assignPokemon(id) {
+  if (isDuplicateInParty(id)) {
+    showToast("同じパーティに同じポケモンは選べません");
+    return;
+  }
+
   historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
   safeSet(HIST_KEY, historyIds);
 
@@ -458,9 +469,15 @@ function assignPokemon(id) {
   renderAll();
 }
 
+// パーティ枠タップでターゲット切替＋検索欄へ即ジャンプ
 function setTarget(side, idx) {
   activeTarget = { side, idx };
   renderSlots();
+  searchInput.value = "";
+  renderDropdown("");
+  dropdown.style.display = "block";
+  searchInput.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  searchInput.focus();
 }
 
 function clearOpp() {
@@ -512,6 +529,9 @@ function renderPresets() {
 
 function renderSlots() {
   const roles = ["初手", "引き先", "ラスト"];
+  const sideLabel = activeTarget.side === "my" ? "マイパーティ" : "相手";
+  searchInput.placeholder = `${sideLabel}：${roles[activeTarget.idx]} を検索`;
+
   const myGrid = document.getElementById("myGrid");
   const oppGrid = document.getElementById("oppGrid");
 
@@ -538,7 +558,7 @@ function renderSlots() {
   }).join("");
 }
 
-// 対戦記録の保存
+// 対戦記録の保存（W / D / L）
 function recordMatch(res) {
   if (!oppTeam[0] && !oppTeam[1] && !oppTeam[2]) {
     showToast("相手のポケモンを1体以上選択してください");
@@ -556,12 +576,12 @@ function recordMatch(res) {
   logs.unshift(entry);
   safeSet(LOG_KEY, logs);
 
-  // 相手パーティとメモだけリセットして次の試合へ即移行
   oppTeam = [null, null, null];
   activeTarget = { side: "opp", idx: 0 };
   document.getElementById("memoInput").value = "";
   renderAll();
-  showToast(res === "W" ? "WIN を記録しました" : "LOSE を記録しました");
+  const labelMap = { W: "WIN を記録しました", D: "DRAW を記録しました", L: "LOSE を記録しました" };
+  showToast(labelMap[res] || "記録しました");
 }
 
 function deleteLog(id) {
@@ -577,21 +597,25 @@ function renderRecentLogs() {
   const listEl = document.getElementById("recentLogs");
 
   const wins = lgLogs.filter(x => x.res === "W").length;
+  const draws = lgLogs.filter(x => x.res === "D").length;
+  const losses = lgLogs.filter(x => x.res === "L").length;
   const total = lgLogs.length;
   const rate = total ? Math.round((wins / total) * 100) : 0;
 
-  // 直近1セット（最大5戦）の集計
   const curSetSize = total === 0 ? 0 : (total % 5 === 0 ? 5 : total % 5);
   const curSet = lgLogs.slice(0, curSetSize);
   const setW = curSet.filter(x => x.res === "W").length;
-  const setL = curSetSize - setW;
+  const setD = curSet.filter(x => x.res === "D").length;
+  const setL = curSet.filter(x => x.res === "L").length;
+  const setDrawPart = setD > 0 ? `${setD}分` : "";
+  const totalDrawPart = draws > 0 ? `${draws}分` : "";
 
   sumEl.innerHTML = total === 0
     ? `<span>戦績なし</span><span>0戦</span>`
-    : `<span>現在セット: ${setW}勝${setL}敗 (${curSetSize}/5戦)</span><span>通算 ${wins}勝${total - wins}敗 (${rate}%)</span>`;
+    : `<span>現在セット: ${setW}勝${setL}敗${setDrawPart} (${curSetSize}/5戦)</span><span>通算 ${wins}勝${losses}敗${totalDrawPart} (${rate}%)</span>`;
 
   if (lgLogs.length === 0) {
-    listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#999;">上の履歴バーか検索欄から相手パーティを選んで記録してください</div>`;
+    listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#999;">枠をタップして検索欄からポケモンを選んで記録してください</div>`;
     return;
   }
 
@@ -601,10 +625,11 @@ function renderRecentLogs() {
     const d = new Date(item.ts);
     const timeStr = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
     const subParts = [timeStr, myStr ? `自:${myStr}` : "", item.memo].filter(Boolean).join(" ・ ");
+    const badgeCls = item.res === "W" ? "w" : item.res === "D" ? "d" : "l";
 
     return `
       <div class="log-item">
-        <div class="res-badge ${item.res === "W" ? "w" : "l"}">${item.res}</div>
+        <div class="res-badge ${badgeCls}">${item.res}</div>
         <div class="log-body">
           <div class="log-opp">${oppStr}</div>
           <div class="log-sub">${subParts}</div>
@@ -620,12 +645,14 @@ function renderAnalytics() {
   const lgLogs = logs.filter(x => x.lg === currentLeague);
   const total = lgLogs.length;
   const wins = lgLogs.filter(x => x.res === "W").length;
-  const losses = total - wins;
+  const draws = lgLogs.filter(x => x.res === "D").length;
+  const losses = lgLogs.filter(x => x.res === "L").length;
   const wr = total ? ((wins / total) * 100).toFixed(1) : "0.0";
+  const recordStr = draws > 0 ? `${wins}勝${losses}敗${draws}分` : `${wins}勝 ${losses}敗`;
 
   document.getElementById("statSummary").innerHTML = `
     <div class="stat-card"><div class="stat-num">${total}戦</div><div class="stat-lbl">総対戦数</div></div>
-    <div class="stat-card"><div class="stat-num">${wins}勝 ${losses}敗</div><div class="stat-lbl">戦績</div></div>
+    <div class="stat-card"><div class="stat-num">${recordStr}</div><div class="stat-lbl">戦績</div></div>
     <div class="stat-card"><div class="stat-num ${Number(wr) >= 55 ? "high" : ""}">${wr}%</div><div class="stat-lbl">勝率</div></div>
   `;
 
@@ -634,9 +661,11 @@ function renderAnalytics() {
   lgLogs.forEach(item => {
     if (!item.my || !item.my.some(Boolean)) return;
     const key = item.my.map(id => id ? getPokeName(id) : "？").join(" / ");
-    const cur = pMap.get(key) || { w: 0, t: 0 };
+    const cur = pMap.get(key) || { w: 0, d: 0, l: 0, t: 0 };
     cur.t++;
     if (item.res === "W") cur.w++;
+    else if (item.res === "D") cur.d++;
+    else cur.l++;
     pMap.set(key, cur);
   });
   const pArr = Array.from(pMap.entries()).sort((a, b) => b[1].t - a[1].t);
@@ -645,7 +674,8 @@ function renderAnalytics() {
     : `<thead><tr><th>使用パーティ</th><th class="num">試合</th><th class="num">勝敗</th><th class="num">勝率</th></tr></thead><tbody>` +
       pArr.map(([name, s]) => {
         const r = Math.round((s.w / s.t) * 100);
-        return `<tr><td>${name}</td><td class="num">${s.t}</td><td class="num">${s.w}-${s.t - s.w}</td><td class="num ${r >= 55 ? "wr-good" : r <= 45 ? "wr-bad" : ""}">${r}%</td></tr>`;
+        const wdl = s.d > 0 ? `${s.w}-${s.l}-${s.d}` : `${s.w}-${s.l}`;
+        return `<tr><td>${name}</td><td class="num">${s.t}</td><td class="num">${wdl}</td><td class="num ${r >= 55 ? "wr-good" : r <= 45 ? "wr-bad" : ""}">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 
   // 2. 相手の初手遭遇ランキング
@@ -653,9 +683,11 @@ function renderAnalytics() {
   lgLogs.forEach(item => {
     const lid = item.opp && item.opp[0];
     if (!lid) return;
-    const cur = leadMap.get(lid) || { w: 0, t: 0 };
+    const cur = leadMap.get(lid) || { w: 0, d: 0, l: 0, t: 0 };
     cur.t++;
     if (item.res === "W") cur.w++;
+    else if (item.res === "D") cur.d++;
+    else cur.l++;
     leadMap.set(lid, cur);
   });
   const leadArr = Array.from(leadMap.entries()).sort((a, b) => b[1].t - a[1].t).slice(0, 15);
@@ -673,23 +705,26 @@ function renderAnalytics() {
   lgLogs.forEach(item => {
     const uniqOpp = Array.from(new Set((item.opp || []).filter(Boolean)));
     uniqOpp.forEach(oid => {
-      const cur = allOppMap.get(oid) || { w: 0, t: 0 };
+      const cur = allOppMap.get(oid) || { w: 0, d: 0, l: 0, t: 0 };
       cur.t++;
       if (item.res === "W") cur.w++;
+      else if (item.res === "D") cur.d++;
+      else cur.l++;
       allOppMap.set(oid, cur);
     });
   });
   const weakArr = Array.from(allOppMap.entries())
-    .filter(([, s]) => s.t >= 2 && (s.t - s.w) > s.w)
-    .sort((a, b) => ((b[1].t - b[1].w) - b[1].w) - ((a[1].t - a[1].w) - a[1].w) || (a[1].w / a[1].t - b[1].w / b[1].t))
+    .filter(([, s]) => s.t >= 2 && s.l > s.w)
+    .sort((a, b) => (b[1].l - b[1].w) - (a[1].l - a[1].w) || (a[1].w / a[1].t - b[1].w / b[1].t))
     .slice(0, 12);
 
   document.getElementById("weakStatTable").innerHTML = weakArr.length === 0
     ? `<tr><td style="color:#999;">2戦以上遭遇して負け越している相手はまだいません</td></tr>`
-    : `<thead><tr><th>苦手ポケモン</th><th class="num">勝-負</th><th class="num">勝率</th></tr></thead><tbody>` +
+    : `<thead><tr><th>苦手ポケモン</th><th class="num">戦績</th><th class="num">勝率</th></tr></thead><tbody>` +
       weakArr.map(([id, s]) => {
         const r = Math.round((s.w / s.t) * 100);
-        return `<tr><td><b>${getPokeName(id)}</b></td><td class="num">${s.w}勝${s.t - s.w}敗</td><td class="num wr-bad">${r}%</td></tr>`;
+        const wdl = s.d > 0 ? `${s.w}勝${s.l}敗${s.d}分` : `${s.w}勝${s.l}敗`;
+        return `<tr><td><b>${getPokeName(id)}</b></td><td class="num">${wdl}</td><td class="num wr-bad">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 }
 
@@ -736,7 +771,7 @@ function clearLeagueLogs() {
   showToast("削除しました");
 }
 
-// 検索UI
+// 検索UI（同じパーティ内の重複ポケモンは候補から除外）
 const searchInput = document.getElementById("searchInput");
 const dropdown = document.getElementById("dropdown");
 let isComposing = false;
@@ -752,7 +787,9 @@ searchInput.addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  if (!e.target.closest(".search-row")) dropdown.style.display = "none";
+  if (!e.target.closest(".search-row") && !e.target.closest(".slot-box")) {
+    dropdown.style.display = "none";
+  }
 });
 dropdown.addEventListener("scroll", () => {
   if (ddRendered >= ddMatches.length) return;
@@ -767,7 +804,10 @@ function clearSearch() {
 
 function renderDropdown(q) {
   const nq = norm(q.trim());
-  ddMatches = DEX.filter(p => !nq || (p._norm || norm(p.n)).includes(nq));
+  const team = activeTarget.side === "my" ? myTeam : oppTeam;
+  const blocked = new Set(team.filter((id, i) => i !== activeTarget.idx && Boolean(id)));
+
+  ddMatches = DEX.filter(p => !blocked.has(p.id) && (!nq || (p._norm || norm(p.n)).includes(nq)));
   if (nq) {
     ddMatches.sort((a, b) => ((a._norm || norm(a.n)).startsWith(nq) ? 0 : 1) - ((b._norm || norm(b.n)).startsWith(nq) ? 0 : 1));
   }
