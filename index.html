@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GBL対戦記録</title>
+<title>GBL戦績メモ</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="IMG_6794.jpeg"> 
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #fff; color: #222; padding: 8px; font-size: 13px; padding-bottom: 28px; }
@@ -21,7 +21,7 @@
   .lg-btn { flex: 1; padding: 6px 2px; border: 1px solid #ccc; border-radius: 4px; background: #fafafa; font-size: 11.5px; font-weight: bold; color: #555; cursor: pointer; }
   .lg-btn.active { background: #1976d2; color: #fff; border-color: #1976d2; }
 
-  /* 2x2 履歴バー（使用したポケモンだけ表示） */
+  /* 2x2 履歴バー */
   .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 4px; scrollbar-width: none; user-select: none; }
   .hist-bar:empty { display: none; }
   .hist-bar::-webkit-scrollbar { display: none; }
@@ -58,7 +58,7 @@
   .slot-x-btn { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: none; border-radius: 3px; background: transparent; color: #999; font-size: 13px; font-weight: bold; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .slot-x-btn:active { background: #e5e5e5; color: #333; }
 
-  /* マイパーティ切替チップ（削除×付き） */
+  /* マイパーティ切替チップ */
   .my-presets { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 6px; scrollbar-width: none; }
   .my-presets:empty { display: none; }
   .my-presets::-webkit-scrollbar { display: none; }
@@ -115,7 +115,13 @@
   .s-badge { display: inline-block; background: #7b1fa2; color: #fff; font-size: 9.5px; font-weight: bold; padding: 0 3px; border-radius: 2px; margin-left: 2px; vertical-align: middle; }
 
   /* データ管理タブ */
-  .io-area { width: 100%; height: 110px; border: 1px solid #ccc; border-radius: 5px; padding: 6px; font-size: 11px; font-family: monospace; margin: 6px 0; background: #fafafa; }
+  .sync-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: bold; }
+  .sync-ok { background: #e8f5e9; color: #2e7d32; }
+  .sync-wait { background: #fff3e0; color: #ef6c00; }
+  .sync-err { background: #ffebee; color: #c62828; }
+  .id-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .id-input { flex: 1; height: 34px; border: 1px solid #ccc; border-radius: 4px; padding: 0 8px; font-size: 12px; font-family: monospace; background: #f9f9f9; }
+  .io-area { width: 100%; height: 95px; border: 1px solid #ccc; border-radius: 5px; padding: 6px; font-size: 11px; font-family: monospace; margin: 6px 0; background: #fafafa; }
   .io-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .io-btn { padding: 9px; border: 1px solid #bbb; border-radius: 5px; background: #f5f5f5; font-weight: bold; font-size: 12px; color: #222; cursor: pointer; }
   .io-btn.danger { color: #d32f2f; border-color: #e0a0a0; background: #fff8f8; margin-top: 12px; width: 100%; }
@@ -224,25 +230,159 @@
 <!-- タブ3：データ管理 -->
 <div id="pane-data" class="tab-pane">
   <div class="sec-box">
+    <div class="sec-head">
+      <span>クラウド自動同期（Firestore）</span>
+      <span id="cloudBadge" class="sync-badge sync-wait">接続中...</span>
+    </div>
+    <div style="font-size:11.5px; color:#555; line-height:1.45;">
+      戦績は自動でクラウド保存されます。機種変更や別端末と同期するときは以下の引き継ぎIDを使えます。
+    </div>
+    <div class="id-row">
+      <input type="text" id="mySyncIdInput" class="id-input" readonly placeholder="ID取得中...">
+      <button type="button" class="mini-btn" style="height:34px;" onclick="copySyncId()">IDコピー</button>
+    </div>
+    <div class="id-row" style="margin-top:8px;">
+      <input type="text" id="targetSyncIdInput" class="id-input" style="background:#fff;" placeholder="別端末の引き継ぎIDを入力して復元">
+      <button type="button" class="mini-btn" style="height:34px; background:#1976d2; color:#fff; border-color:#1976d2;" onclick="linkAnotherId()">同期</button>
+    </div>
+  </div>
+
+  <div class="sec-box">
     <div class="sec-head"><span id="dexStatusTxt">図鑑データ確認中...</span></div>
     <button type="button" class="io-btn" style="width:100%;" onclick="loadPokedex(true)">ポケモン図鑑を再取得</button>
   </div>
 
   <div class="sec-box">
-    <div class="sec-head"><span>戦績データのバックアップ・復元（JSON）</span></div>
+    <div class="sec-head"><span>手動バックアップ・復元（JSON）</span></div>
     <div class="io-btns">
       <button type="button" class="io-btn" onclick="exportData()">データを書き出し</button>
       <button type="button" class="io-btn" onclick="importData()">テキストから復元</button>
     </div>
-    <textarea id="ioArea" class="io-area" placeholder="「データを書き出し」を押すとここにバックアップ用テキストが出ます。別端末に移すときは貼り付けて「テキストから復元」を押してください。"></textarea>
+    <textarea id="ioArea" class="io-area" placeholder="「データを書き出し」を押すとここにバックアップ用テキストが出ます。"></textarea>
     <button type="button" class="io-btn danger" onclick="clearLeagueLogs()">現在選択中リーグの戦績をすべて削除</button>
   </div>
 </div>
 
 <div id="toast" class="toast"></div>
 
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCOn3Z0dJcCwQse3CdIWRqWaTJdkKVgxYI",
+  authDomain: "gbl-log-77775.firebaseapp.com",
+  projectId: "gbl-log-77775",
+  storageBucket: "gbl-log-77775.firebasestorage.app",
+  messagingSenderId: "271949024403",
+  appId: "1:271949024403:web:c7401fc333b3383764d166",
+  measurementId: "G-SLRPTXSELD"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let activeUid = null;
+let unsubscribeSnap = null;
+let lastCloudUpdatedAt = 0;
+
+function setCloudBadge(text, cls) {
+  const el = document.getElementById("cloudBadge");
+  if (!el) return;
+  el.textContent = text;
+  el.className = "sync-badge " + cls;
+}
+
+// クラウドへ保存（ローカル変更のたびに自動実行）
+window.pushToCloud = async function() {
+  if (!activeUid) return;
+  try {
+    setCloudBadge("同期中...", "sync-wait");
+    const now = Date.now();
+    lastCloudUpdatedAt = now;
+    const payload = {
+      logs: window._gblState.logs,
+      presets: window._gblState.presets,
+      historyIds: window._gblState.historyIds,
+      updatedAt: now
+    };
+    await setDoc(doc(db, "users", activeUid), payload, { merge: true });
+    setCloudBadge("クラウド同期済", "sync-ok");
+  } catch (e) {
+    setCloudBadge("オフライン保存中", "sync-err");
+  }
+};
+
+function startListeningUser(uid) {
+  if (unsubscribeSnap) unsubscribeSnap();
+  activeUid = uid;
+  const idInput = document.getElementById("mySyncIdInput");
+  if (idInput) idInput.value = uid;
+
+  const userRef = doc(db, "users", uid);
+  unsubscribeSnap = onSnapshot(userRef, async (snap) => {
+    if (!snap.exists()) {
+      // クラウド側が空で、ローカルに既存データがある場合は初回自動アップロード
+      if (window._gblState.logs.length > 0 || Object.values(window._gblState.presets).some(a => a.length > 0)) {
+        await window.pushToCloud();
+      } else {
+        setCloudBadge("クラウド同期済", "sync-ok");
+      }
+      return;
+    }
+    const data = snap.data();
+    if (data.updatedAt && data.updatedAt === lastCloudUpdatedAt) {
+      setCloudBadge("クラウド同期済", "sync-ok");
+      return;
+    }
+    window._gblApplyRemote(data);
+    setCloudBadge("クラウド同期済", "sync-ok");
+  }, () => {
+    setCloudBadge("オフライン保存中", "sync-err");
+  });
+}
+
+// 別端末の引き継ぎIDを紐付け
+window.linkAnotherId = async function() {
+  const targetId = document.getElementById("targetSyncIdInput").value.trim();
+  if (!targetId) {
+    window._gblToast("引き継ぎIDを入力してください");
+    return;
+  }
+  try {
+    setCloudBadge("読み込み中...", "sync-wait");
+    const snap = await getDoc(doc(db, "users", targetId));
+    if (!snap.exists()) {
+      window._gblToast("そのIDのデータが見つかりません");
+      setCloudBadge("クラウド同期済", "sync-ok");
+      return;
+    }
+    localStorage.setItem("pogo_gbl_linked_uid", targetId);
+    startListeningUser(targetId);
+    document.getElementById("targetSyncIdInput").value = "";
+    window._gblToast("別端末のデータと同期しました");
+  } catch (e) {
+    window._gblToast("同期に失敗しました（通信環境を確認してください）");
+    setCloudBadge("同期エラー", "sync-err");
+  }
+};
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    const linked = localStorage.getItem("pogo_gbl_linked_uid");
+    startListeningUser(linked || user.uid);
+  } else {
+    signInAnonymously(auth).catch(() => {
+      setCloudBadge("オフライン動作中", "sync-err");
+    });
+  }
+});
+</script>
+
 <script>
-const DEX_KEY = "pogo_log_dex_v2";
+const DEX_KEY = "pogo_log_dex_v3";
 const LOG_KEY = "pogo_gbl_logs_v1";
 const PRESET_KEY = "pogo_gbl_presets_v1";
 const HIST_KEY = "pogo_gbl_hist_v2";
@@ -257,7 +397,9 @@ const FALLBACK_DEX = [
   { id: "diggersby", n: "ホルード" }, { id: "corviknight", n: "アーマーガア" },
   { id: "altaria", n: "チルタリス" }, { id: "primeape", n: "オコリザル" },
   { id: "annihilape", n: "コノヨザル" }, { id: "malamar", n: "カラマネロ" },
-  { id: "dunsparce", n: "ノコッチ" }, { id: "clefable", n: "ピクシー" }
+  { id: "charizard_mega_x", n: "メガリザードンX" }, { id: "charizard_mega_y", n: "メガリザードンY" },
+  { id: "groudon_primal", n: "ゲンシグラードン" }, { id: "kyogre_primal", n: "ゲンシカイオーガ" },
+  { id: "rayquaza_mega", n: "メガレックウザ" }
 ];
 
 const EXTRA_DEX_JA = {
@@ -361,11 +503,34 @@ function safeSet(key, val) {
 
 let DEX = FALLBACK_DEX;
 let currentLeague = "SL";
-let statRange = 0; // 0:全期間, 50:直近50戦, 25:直近25戦
-let logs = safeGet(LOG_KEY, []);
-let presets = safeGet(PRESET_KEY, { SL: [], HL: [], ML: [], SP: [] });
-let historyIds = safeGet(HIST_KEY, []);
-if (!Array.isArray(historyIds)) historyIds = [];
+let statRange = 0;
+
+window._gblState = {
+  logs: safeGet(LOG_KEY, []),
+  presets: safeGet(PRESET_KEY, { SL: [], HL: [], ML: [], SP: [] }),
+  historyIds: safeGet(HIST_KEY, [])
+};
+if (!Array.isArray(window._gblState.historyIds)) window._gblState.historyIds = [];
+
+function persistAll(syncCloud = true) {
+  safeSet(LOG_KEY, window._gblState.logs);
+  safeSet(PRESET_KEY, window._gblState.presets);
+  safeSet(HIST_KEY, window._gblState.historyIds);
+  if (syncCloud && window.pushToCloud) window.pushToCloud();
+}
+
+window._gblApplyRemote = function(data) {
+  if (Array.isArray(data.logs)) window._gblState.logs = data.logs;
+  if (data.presets && typeof data.presets === "object") window._gblState.presets = data.presets;
+  if (Array.isArray(data.historyIds)) window._gblState.historyIds = data.historyIds;
+  persistAll(false);
+  const lgPresets = window._gblState.presets[currentLeague] || [];
+  if (lgPresets.length > 0 && myTeam.every(x => !x)) {
+    myTeam = [...lgPresets[0]];
+  }
+  renderAll();
+  if (document.getElementById("pane-stat").classList.contains("active")) renderAnalytics();
+};
 
 let myTeam = [null, null, null];
 let oppTeam = [null, null, null];
@@ -374,12 +539,8 @@ let activeTarget = { side: "opp", idx: 0 };
 let ddMatches = [];
 let ddRendered = 0;
 
-function baseId(id) {
-  return id ? id.replace(/__s$/, "") : "";
-}
-function isShadowId(id) {
-  return Boolean(id && id.endsWith("__s"));
-}
+function baseId(id) { return id ? id.replace(/__s$/, "") : ""; }
+function isShadowId(id) { return Boolean(id && id.endsWith("__s")); }
 
 function norm(str) {
   const half = (str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
@@ -394,6 +555,15 @@ function showToast(msg) {
   t.style.display = "block";
   clearTimeout(t._timer);
   t._timer = setTimeout(() => { t.style.display = "none"; }, 1800);
+}
+window._gblToast = showToast;
+
+function copySyncId() {
+  const val = document.getElementById("mySyncIdInput").value;
+  if (!val) return;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(val).then(() => showToast("引き継ぎIDをコピーしました")).catch(() => showToast("コピーできませんでした"));
+  }
 }
 
 function getBasePokeName(id) {
@@ -415,7 +585,7 @@ function getPokeNameHtml(id) {
   return isShadowId(id) ? `${name}<span class="s-badge">S</span>` : name;
 }
 
-// 図鑑ロード（完全版辞書・オフライン対応）
+// 図鑑ロード（全メガシンカ・ゲンシカイキ対応）
 async function loadPokedex(force = false) {
   const st = document.getElementById("dexStatusTxt");
   if (!force) {
@@ -448,8 +618,8 @@ async function loadPokedex(force = false) {
       const sid = p.speciesId || "";
       const tags = p.tags || [];
       if (
-        tags.includes("shadow") || tags.includes("mega") || tags.includes("duplicate") ||
-        sid.includes("_shadow") || sid.includes("_mega") || sid.includes("_primal") ||
+        tags.includes("shadow") || tags.includes("duplicate") ||
+        sid.includes("_shadow") ||
         sid.includes("_xs") || sid.includes("_xl") || sid.startsWith("unown_") ||
         (sid.startsWith("arceus_") && sid !== "arceus") ||
         (sid.startsWith("silvally_") && sid !== "silvally") ||
@@ -463,25 +633,38 @@ async function loadPokedex(force = false) {
 
       const base = jaMap[p.dex];
       if (!base) return;
-      let suffix = "";
-      for (const [k, label] of FORM_SUFFIX_JA) {
-        if (sid.endsWith(k)) {
-          if ((k === "_female" && base.includes("♀")) || (k === "_male" && base.includes("♂"))) break;
-          suffix = label; break;
+
+      let full = "";
+      if (sid.endsWith("_primal")) {
+        full = `ゲンシ${base}`;
+      } else if (sid.includes("_mega")) {
+        let megaSub = "";
+        if (sid.endsWith("_mega_x")) megaSub = "X";
+        else if (sid.endsWith("_mega_y")) megaSub = "Y";
+        else if (sid.endsWith("_mega_z")) megaSub = "Z";
+        full = `メガ${base}${megaSub}`;
+      } else {
+        let suffix = "";
+        for (const [k, label] of FORM_SUFFIX_JA) {
+          if (sid.endsWith(k)) {
+            if ((k === "_female" && base.includes("♀")) || (k === "_male" && base.includes("♂"))) break;
+            suffix = label; break;
+          }
         }
-      }
-      if (!suffix) {
-        const m = (p.speciesName || "").match(/\(([^)]+)\)/);
-        if (m) {
-          const enKey = m[1].trim().toLowerCase();
-          if (PAREN_EN_TO_JA[enKey]) {
-            if (!((enKey === "female" && base.includes("♀")) || (enKey === "male" && base.includes("♂")))) {
-              suffix = `(${PAREN_EN_TO_JA[enKey]})`;
+        if (!suffix) {
+          const m = (p.speciesName || "").match(/\(([^)]+)\)/);
+          if (m) {
+            const enKey = m[1].trim().toLowerCase();
+            if (PAREN_EN_TO_JA[enKey]) {
+              if (!((enKey === "female" && base.includes("♀")) || (enKey === "male" && base.includes("♂")))) {
+                suffix = `(${PAREN_EN_TO_JA[enKey]})`;
+              }
             }
           }
         }
+        full = base + suffix;
       }
-      const full = base + suffix;
+
       if (seen.has(full)) return;
       seen.add(full);
       list.push({ id: sid, n: full });
@@ -498,14 +681,13 @@ async function loadPokedex(force = false) {
 function initDex(stEl, msg) {
   DEX.forEach(p => { p._norm = norm(p.n); });
   if (stEl) stEl.textContent = msg;
-  const lgPresets = presets[currentLeague] || [];
+  const lgPresets = window._gblState.presets[currentLeague] || [];
   if (lgPresets.length > 0 && myTeam.every(x => !x)) {
     myTeam = [...lgPresets[0]];
   }
   renderAll();
 }
 
-// タブ・リーグ・期間切替
 function switchTab(tab, btn) {
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
@@ -519,7 +701,7 @@ function setLeague(lg) {
   document.querySelectorAll(".lg-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.lg === lg);
   });
-  const lgPresets = presets[lg] || [];
+  const lgPresets = window._gblState.presets[lg] || [];
   myTeam = lgPresets.length > 0 ? [...lgPresets[0]] : [null, null, null];
   oppTeam = [null, null, null];
   activeTarget = myTeam.every(Boolean) ? { side: "opp", idx: 0 } : { side: "my", idx: 0 };
@@ -535,7 +717,6 @@ function setStatRange(r) {
   renderAnalytics();
 }
 
-// 履歴バー（2x2文字）
 function getHistChars(name) {
   const m = name.match(/^([^\(（]+)[\(（]([^\)）]+)[\)）]/);
   if (m) {
@@ -550,7 +731,7 @@ function getHistChars(name) {
 function renderHistory() {
   const bar = document.getElementById("histBar");
   bar.innerHTML = "";
-  historyIds.forEach(id => {
+  window._gblState.historyIds.forEach(id => {
     const bid = baseId(id);
     const p = DEX.find(x => x.id === bid);
     if (!p) return;
@@ -564,14 +745,12 @@ function renderHistory() {
   });
 }
 
-// 同種ポケモンの重複チェック（通常とシャドウの同居も不可）
 function isDuplicateInParty(id) {
   const bid = baseId(id);
   const team = activeTarget.side === "my" ? myTeam : oppTeam;
   return team.some((existingId, i) => i !== activeTarget.idx && baseId(existingId) === bid);
 }
 
-// スロットへの割り当て
 function assignPokemon(id) {
   const bid = baseId(id);
   if (isDuplicateInParty(bid)) {
@@ -579,8 +758,8 @@ function assignPokemon(id) {
     return;
   }
 
-  historyIds = [bid, ...historyIds.filter(x => baseId(x) !== bid)].slice(0, 20);
-  safeSet(HIST_KEY, historyIds);
+  window._gblState.historyIds = [bid, ...window._gblState.historyIds.filter(x => baseId(x) !== bid)].slice(0, 20);
+  persistAll(true);
 
   if (activeTarget.side === "my") {
     myTeam[activeTarget.idx] = bid;
@@ -600,7 +779,6 @@ function assignPokemon(id) {
   renderAll();
 }
 
-// パーティ枠タップでターゲット切替＋検索欄へ即ジャンプ
 function setTarget(side, idx) {
   activeTarget = { side, idx };
   renderSlots();
@@ -611,7 +789,6 @@ function setTarget(side, idx) {
   searchInput.focus();
 }
 
-// 1枠だけクリア
 function clearSlot(e, side, idx) {
   e.stopPropagation();
   if (side === "my") myTeam[idx] = null;
@@ -621,7 +798,6 @@ function clearSlot(e, side, idx) {
   renderSlots();
 }
 
-// シャドウ(S)切替
 function toggleShadow(e, side, idx) {
   e.stopPropagation();
   const team = side === "my" ? myTeam : oppTeam;
@@ -637,24 +813,23 @@ function clearOpp() {
   renderSlots();
 }
 
-// マイパーティ保存・切替・削除
 function saveCurrentPreset() {
   if (!myTeam[0] || !myTeam[1] || !myTeam[2]) {
     showToast("マイパーティ3体を選択してから保存してください");
     return;
   }
-  const list = presets[currentLeague] || [];
+  const list = window._gblState.presets[currentLeague] || [];
   const key = myTeam.join("|");
   const filtered = list.filter(t => t.join("|") !== key);
   filtered.unshift([...myTeam]);
-  presets[currentLeague] = filtered.slice(0, 8);
-  safeSet(PRESET_KEY, presets);
+  window._gblState.presets[currentLeague] = filtered.slice(0, 8);
+  persistAll(true);
   renderPresets();
   showToast("マイパーティを保存しました");
 }
 
 function loadPreset(idx) {
-  const list = presets[currentLeague] || [];
+  const list = window._gblState.presets[currentLeague] || [];
   if (!list[idx]) return;
   myTeam = [...list[idx]];
   activeTarget = { side: "opp", idx: 0 };
@@ -664,19 +839,19 @@ function loadPreset(idx) {
 
 function deletePreset(e, idx) {
   e.stopPropagation();
-  const list = presets[currentLeague] || [];
+  const list = window._gblState.presets[currentLeague] || [];
   if (!list[idx]) return;
   if (!confirm("この保存済みパーティを削除しますか？")) return;
   list.splice(idx, 1);
-  presets[currentLeague] = list;
-  safeSet(PRESET_KEY, presets);
+  window._gblState.presets[currentLeague] = list;
+  persistAll(true);
   renderPresets();
   showToast("パーティを削除しました");
 }
 
 function renderPresets() {
   const bar = document.getElementById("presetBar");
-  const list = presets[currentLeague] || [];
+  const list = window._gblState.presets[currentLeague] || [];
   bar.innerHTML = "";
   if (list.length === 0) return;
   const curKey = myTeam.join("|");
@@ -733,7 +908,6 @@ function renderSlots() {
   renderGrid(document.getElementById("oppGrid"), oppTeam, "opp", "target");
 }
 
-// 対戦記録の保存（W / D / L）
 function recordMatch(res) {
   if (!oppTeam[0] && !oppTeam[1] && !oppTeam[2]) {
     showToast("相手のポケモンを1体以上選択してください");
@@ -748,8 +922,8 @@ function recordMatch(res) {
     res,
     memo: document.getElementById("memoInput").value.trim()
   };
-  logs.unshift(entry);
-  safeSet(LOG_KEY, logs);
+  window._gblState.logs.unshift(entry);
+  persistAll(true);
 
   oppTeam = [null, null, null];
   activeTarget = { side: "opp", idx: 0 };
@@ -761,8 +935,8 @@ function recordMatch(res) {
 
 function deleteLog(id) {
   if (!confirm("この対戦記録を削除しますか？")) return;
-  logs = logs.filter(x => x.id !== id);
-  safeSet(LOG_KEY, logs);
+  window._gblState.logs = window._gblState.logs.filter(x => x.id !== id);
+  persistAll(true);
   renderRecentLogs();
   if (document.getElementById("pane-stat").classList.contains("active")) renderAnalytics();
   showToast("記録を削除しました");
@@ -774,7 +948,7 @@ function isSameDay(ts, now) {
 }
 
 function renderRecentLogs() {
-  const lgLogs = logs.filter(x => x.lg === currentLeague);
+  const lgLogs = window._gblState.logs.filter(x => x.lg === currentLeague);
   const sumEl = document.getElementById("setSummary");
   const listEl = document.getElementById("recentLogs");
 
@@ -842,9 +1016,8 @@ function renderRecentLogs() {
   }).join("");
 }
 
-// 環境・勝率分析（期間フィルタ連動）
 function renderAnalytics() {
-  const allLgLogs = logs.filter(x => x.lg === currentLeague);
+  const allLgLogs = window._gblState.logs.filter(x => x.lg === currentLeague);
   const lgLogs = statRange > 0 ? allLgLogs.slice(0, statRange) : allLgLogs;
 
   const total = lgLogs.length;
@@ -860,7 +1033,6 @@ function renderAnalytics() {
     <div class="stat-card"><div class="stat-num ${Number(wr) >= 55 ? "high" : ""}">${wr}%</div><div class="stat-lbl">勝率</div></div>
   `;
 
-  // 1. 相手全体 使用率ランキング（初手＋裏、シャドウは区別表示）
   const usageMap = new Map();
   lgLogs.forEach(item => {
     const uniqOpp = Array.from(new Set((item.opp || []).filter(Boolean)));
@@ -883,7 +1055,6 @@ function renderAnalytics() {
         return `<tr><td><b>${getPokeNameHtml(id)}</b></td><td class="num">${s.t}回</td><td class="num">${pct}%</td><td class="num ${r >= 55 ? "wr-good" : r <= 40 ? "wr-bad" : ""}">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 
-  // 2. 相手の初手遭遇ランキング
   const leadMap = new Map();
   lgLogs.forEach(item => {
     const lid = item.opp && item.opp[0];
@@ -905,7 +1076,6 @@ function renderAnalytics() {
         return `<tr><td><b>${getPokeNameHtml(id)}</b></td><td class="num">${s.t}回</td><td class="num">${pct}%</td><td class="num ${r >= 55 ? "wr-good" : r <= 40 ? "wr-bad" : ""}">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 
-  // 3. よく見る相手の2体ペア（種族単位で合算して傾向を出しやすく）
   const pairMap = new Map();
   lgLogs.forEach(item => {
     const bids = Array.from(new Set((item.opp || []).filter(Boolean).map(baseId))).sort();
@@ -930,7 +1100,6 @@ function renderAnalytics() {
         return `<tr><td><b>${getBasePokeName(s.a)}</b> ＋ <b>${getBasePokeName(s.b)}</b></td><td class="num">${s.t}回</td><td class="num ${r >= 55 ? "wr-good" : r <= 40 ? "wr-bad" : ""}">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 
-  // 4. 苦手ポケモン（2戦以上遭遇し、負け越しが多い順）
   const weakArr = Array.from(usageMap.entries())
     .filter(([, s]) => s.t >= 2 && s.l > s.w)
     .sort((a, b) => (b[1].l - b[1].w) - (a[1].l - a[1].w) || (a[1].w / a[1].t - b[1].w / b[1].t))
@@ -944,7 +1113,6 @@ function renderAnalytics() {
         return `<tr><td><b>${getPokeNameHtml(id)}</b></td><td class="num">${wdl}</td><td class="num wr-bad">${r}%</td></tr>`;
       }).join("") + `</tbody>`;
 
-  // 5. マイパーティ別勝率
   const pMap = new Map();
   lgLogs.forEach(item => {
     if (!item.my || !item.my.some(Boolean)) return;
@@ -967,9 +1135,8 @@ function renderAnalytics() {
       }).join("") + `</tbody>`;
 }
 
-// バックアップ・復元
 function exportData() {
-  const payload = JSON.stringify({ logs, presets, historyIds });
+  const payload = JSON.stringify(window._gblState);
   document.getElementById("ioArea").value = payload;
   if (navigator.clipboard) {
     navigator.clipboard.writeText(payload).then(() => showToast("クリップボードにコピーしました")).catch(() => showToast("書き出しました"));
@@ -983,18 +1150,10 @@ function importData() {
   if (!raw) { showToast("復元するテキストを貼り付けてください"); return; }
   try {
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.logs)) {
-      logs = parsed.logs;
-      safeSet(LOG_KEY, logs);
-    }
-    if (parsed.presets && typeof parsed.presets === "object") {
-      presets = parsed.presets;
-      safeSet(PRESET_KEY, presets);
-    }
-    if (Array.isArray(parsed.historyIds)) {
-      historyIds = parsed.historyIds;
-      safeSet(HIST_KEY, historyIds);
-    }
+    if (Array.isArray(parsed.logs)) window._gblState.logs = parsed.logs;
+    if (parsed.presets && typeof parsed.presets === "object") window._gblState.presets = parsed.presets;
+    if (Array.isArray(parsed.historyIds)) window._gblState.historyIds = parsed.historyIds;
+    persistAll(true);
     setLeague(currentLeague);
     showToast("データを復元しました");
   } catch (e) {
@@ -1004,14 +1163,13 @@ function importData() {
 
 function clearLeagueLogs() {
   if (!confirm("現在選択中のリーグの戦績をすべて削除しますか？")) return;
-  logs = logs.filter(x => x.lg !== currentLeague);
-  safeSet(LOG_KEY, logs);
+  window._gblState.logs = window._gblState.logs.filter(x => x.lg !== currentLeague);
+  persistAll(true);
   renderRecentLogs();
   if (document.getElementById("pane-stat").classList.contains("active")) renderAnalytics();
   showToast("削除しました");
 }
 
-// 検索UI（同じパーティ内の重複ポケモンは候補から除外）
 const searchInput = document.getElementById("searchInput");
 const dropdown = document.getElementById("dropdown");
 let isComposing = false;
